@@ -1,0 +1,39 @@
+# ASEP POC — Deployment Modes
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# LOCAL (single machine, Docker internal network)
+# ─────
+#   docker compose -f docker-compose.local.yml up --build
+#
+#   All six components run on one host. Service names (nats, registry) resolve
+#   inside the Docker network. Good for rapid iteration and CI.
+#
+#
+# DISTRIBUTED (one component per instance / VM)
+# ─────────────────────────────────────────────
+#   Each component has its own docker-compose.yml and .env.example.
+#   Deploy each to a separate host:
+#
+#   Instance 1 — NATS fabric
+#     cd nats && docker compose up -d
+#
+#   Instance 2 — Capability Registry
+#     cd registry && docker compose up -d --build
+#
+#   Instance 3 — Receiver A
+#     cd receiver-a && cp .env.example .env && <fill in addresses> && docker compose up -d --build
+#
+#   Instance 4 — Receiver B
+#     cd receiver-b && cp .env.example .env && <fill in addresses> && docker compose up -d --build
+#
+#   Instance 5 — Receiver C
+#     cd receiver-c && cp .env.example .env && <fill in addresses> && docker compose up -d --build
+#
+#   Anywhere — Requester (one-shot)
+#     cd requester && cp .env.example .env && <fill in addresses> && docker compose up --build
+#
+#
+# The only coupling between components is:
+#   NATS_URL        → points at the NATS instance (port 4222)
+#   REGISTRY_URL    → points at the Registry instance (port 8080)
+# ──────────────────────────────────────────────────────────────────────────────

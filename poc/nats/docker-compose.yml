@@ -1,0 +1,26 @@
+# ASEP POC — Signal Fabric (NATS)
+# ──────────────────────────────────────────────────────────────────────────────
+# Standalone deployment of the NATS message broker.
+# Deploy this on its own VM / instance. All other components connect to it
+# via the NATS_URL environment variable.
+#
+# Usage:
+#   docker compose up -d
+#
+# After startup:
+#   Client connections:  <host>:4222
+#   Monitoring UI:       http://<host>:8222
+
+services:
+  nats:
+    image: nats:alpine
+    command: ["-m", "8222"]
+    ports:
+      - "4222:4222"     # client connections — open to other instances
+      - "8222:8222"     # monitoring — restrict to internal network in production
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8222/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 10

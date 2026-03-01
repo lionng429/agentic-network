@@ -1,0 +1,15 @@
+# ASEP POC — Receiver A
+# ──────────────────────────────────────────────────────────────────────────────
+# Standalone deployment. Deploy on its own VM / instance.
+# Copy .env.example → .env and fill in the addresses of NATS and Registry.
+#
+# Usage:
+#   cp .env.example .env
+#   # edit .env with real addresses
+#   docker compose up -d --build
+
+services:
+  receiver-a:
+    build: .
+    env_file: .env
+    restart: unless-stopped

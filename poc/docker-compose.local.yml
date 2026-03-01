@@ -1,0 +1,96 @@
+# LOCAL DEVELOPMENT ONLY
+# ──────────────────────────────────────────────────────────────────────────────
+# Runs all components on a single machine using Docker's internal network.
+# Service names (nats, registry) act as hostnames inside this compose network.
+#
+# This file is NOT representative of production topology.
+# For distributed deployment, see each component's own docker-compose.yml.
+#
+# Usage:
+#   docker compose -f docker-compose.local.yml up --build
+
+services:
+
+  # ── Signal Fabric ──────────────────────────────────────────────────────────
+  nats:
+    image: nats:alpine
+    command: ["-m", "8222"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8222/healthz"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+      start_period: 2s
+
+  # ── Capability Registry ────────────────────────────────────────────────────
+  registry:
+    build: ./registry
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+      start_period: 2s
+
+  # ── Receivers ─────────────────────────────────────────────────────────────
+  receiver-a:
+    build: ./receiver-a
+    environment:
+      NATS_URL: nats://nats:4222
+      REGISTRY_URL: http://registry:8080
+    depends_on:
+      nats:
+        condition: service_healthy
+      registry:
+        condition: service_healthy
+    restart: on-failure
+
+  receiver-b:
+    build: ./receiver-b
+    environment:
+      NATS_URL: nats://nats:4222
+      REGISTRY_URL: http://registry:8080
+    depends_on:
+      nats:
+        condition: service_healthy
+      registry:
+        condition: service_healthy
+    restart: on-failure
+
+  receiver-c:
+    build: ./receiver-c
+    environment:
+      NATS_URL: nats://nats:4222
+      REGISTRY_URL: http://registry:8080
+    depends_on:
+      nats:
+        condition: service_healthy
+      registry:
+        condition: service_healthy
+    restart: on-failure
+
+  # ── Requester ──────────────────────────────────────────────────────────────
+  requester:
+    build: ./requester
+    environment:
+      NATS_URL: nats://nats:4222
+      REGISTRY_URL: http://registry:8080
+      STARTUP_DELAY_S: "3"
+    depends_on:
+      nats:
+        condition: service_healthy
+      registry:
+        condition: service_healthy
+      receiver-a:
+        condition: service_started
+      receiver-b:
+        condition: service_started
+      receiver-c:
+        condition: service_started
+    restart: "no"

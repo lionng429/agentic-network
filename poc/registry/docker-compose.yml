@@ -1,0 +1,20 @@
+# ASEP POC — Capability Registry
+# ──────────────────────────────────────────────────────────────────────────────
+# Standalone deployment. Deploy on its own VM / instance.
+# No env vars required — registry is stateless and listens on :8080.
+#
+# Usage:
+#   docker compose up -d --build
+
+services:
+  registry:
+    build: .
+    ports:
+      - "8080:8080"     # open to all other instances that need to register/resolve
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10

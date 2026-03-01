@@ -1,0 +1,18 @@
+# ASEP POC — Requester
+# ──────────────────────────────────────────────────────────────────────────────
+# Standalone deployment. One-shot: runs the full ASEP flow and exits.
+# Copy .env.example → .env and fill in the addresses of NATS and Registry.
+#
+# Increase STARTUP_DELAY_S if receivers on remote instances need more time
+# to register and subscribe before the Requester broadcasts.
+#
+# Usage:
+#   cp .env.example .env
+#   # edit .env with real addresses
+#   docker compose up --build
+
+services:
+  requester:
+    build: .
+    env_file: .env
+    restart: "no"     # one-shot: runs once, prints results, exits
